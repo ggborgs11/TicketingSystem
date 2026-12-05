@@ -32,7 +32,7 @@ There is no SMTP or email notification code in this project. In-app notification
 In-app notifications are generated for the Department Head on new department tickets, for the requester on each approval/rejection, for the next approval role when a ticket advances, and for IT/requester when IT updates or closes a ticket. The notification bell shows unread count; notifications are stored in MySQL.
 
 ## Roles
-`end_user`, `department_head`, `admin`, `final_approval`, `it`, `superuser`.
+`end_user`, `department_head`, `admin`, `it`, `superuser`. There is no Final Approval role.
 
 ## Security notes
 - Passwords use PHP password_hash/password_verify.
@@ -43,7 +43,7 @@ In-app notifications are generated for the Department Head on new department tic
 - Email delivery is not configured; notifications are in-app. SMTP can be added separately.
 
 ## Workflow
-New → Department Head → Admin → Final Approval → IT → Closed. If IT needs a part or replacement, IT submits a request linked to the original ticket. Admin reviews it, then Final Approval authorizes it. After fulfilment is recorded, the ticket returns to IT for installation, testing and closure. Rejections return the request to IT with recorded remarks.
+New → Department Head → Admin → IT → Closed. If IT needs parts or replacement, IT returns the ticket for approval to either the Department Head or Admin (one approver only). After that approver approves or rejects the request, the ticket goes directly back to IT. No Final Approval step is involved.
 
 
 ## Parts / replacement workflow
@@ -56,3 +56,7 @@ New → Department Head → Admin → Final Approval → IT → Closed. If IT ne
 
 ### Selectable parts approver
 For an existing database, run `database/migrations/003_selectable_parts_approver.sql` once. IT can route each parts request to either its Department Head or Admin. Only the selected approver can decide; the ticket then returns directly to IT.
+
+
+### Removing the old Final Approval role
+For an existing database, run `database/migrations/004_remove_final_approval.sql` once after the earlier migrations. Existing Final Approval user accounts are converted to Admin. Tickets waiting for Final Approval are moved to IT, and parts requests waiting for Final Approval are returned to IT. New installations should import the updated `database/schema.sql`.
