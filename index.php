@@ -73,7 +73,7 @@ if ($page==='users') {
     require_role(['superuser']);
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         $id=(int)($_POST['id']??0); $newRole=$_POST['role']??'end_user'; $dept=(int)($_POST['department_id']??0); $active=isset($_POST['active'])?1:0;
-        $allowed=['end_user','department_head','admin','final_approval','it','superuser'];
+        $allowed=['end_user','department_head','admin','it','superuser'];
         if (in_array($newRole,$allowed,true) && $id!==(int)$me['id']) $pdo->prepare('UPDATE users SET role=?,department_id=?,is_active=? WHERE id=?')->execute([$newRole,$dept?:null,$active,$id]);
     }
     layout_header('User management'); echo '<h1>User management</h1><div class="panel"><table><tr><th>Name</th><th>Username</th><th>Role / department</th><th>Save</th></tr>';
@@ -86,7 +86,7 @@ if ($page==='new_ticket') {
 if ($page==='ticket') {
     $id=(int)($_GET['id']??0); $s=$pdo->prepare('SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE t.id=?'); $s->execute([$id]); $t=$s->fetch();
     if (!$t) { http_response_code(404); exit('Not found'); }
-    $canSee=$role==='superuser'||$role==='admin'||$role==='final_approval'||$role==='it'||(int)$t['requester_id']===(int)$me['id']||($role==='department_head'&&(int)$t['department_id']===(int)$me['department_id']);
+    $canSee=$role==='superuser'||$role==='admin'||$role==='it'||(int)$t['requester_id']===(int)$me['id']||($role==='department_head'&&(int)$t['department_id']===(int)$me['department_id']);
     if (!$canSee) { http_response_code(403); exit('Forbidden'); }
     layout_header(ticket_ref($id)); echo '<h1>'.e(ticket_ref($id)).' · '.e($t['title']).'</h1><div class="panel"><p><b>Requester:</b> '.e($t['requester']).' &nbsp; <b>Department:</b> '.e($t['department']).'</p><p><b>Status:</b> '.e(status_label($t['status'])).' &nbsp; <b>Priority:</b> '.e($t['priority']).'</p><p>'.nl2br(e($t['description'])).'</p>';
     if (($role==='department_head' && $t['status']==='pending_department' && (int)$t['department_id']===(int)$me['department_id']) || ($role==='admin'&&$t['status']==='pending_admin')) {
@@ -128,6 +128,6 @@ elseif ($role==='final_approval') $where.=" AND t.status IN ('pending_final','pe
 elseif ($role==='it') $where.=" AND t.status IN ('pending_it','in_progress')";
 $sql='SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE '.$where.' ORDER BY t.created_at DESC LIMIT 100';
 $s=$pdo->prepare($sql); $s->execute($args);
-echo '<h2>'.(in_array($role,['admin','final_approval','it'])?'Your work queue':'Department / personal tickets').'</h2><div class="panel"><table><tr><th>Reference</th><th>Subject</th><th>Requester</th><th>Department</th><th>Status</th><th>Created</th></tr>';
+echo '<h2>'.(in_array($role,['admin','it'])?'Your work queue':'Department / personal tickets').'</h2><div class="panel"><table><tr><th>Reference</th><th>Subject</th><th>Requester</th><th>Department</th><th>Status</th><th>Created</th></tr>';
 foreach($s as $t) echo '<tr><td><a href="index.php?page=ticket&id='.$t['id'].'">'.e(ticket_ref((int)$t['id'])).'</a></td><td>'.e($t['title']).'</td><td>'.e($t['requester']).'</td><td>'.e($t['department']).'</td><td><span class="pill">'.e(status_label($t['status'])).'</span></td><td>'.e($t['created_at']).'</td></tr>';
 echo '</table></div>'; layout_footer();
