@@ -77,7 +77,7 @@ if ($page==='users') {
         if (in_array($newRole,$allowed,true) && $id!==(int)$me['id']) $pdo->prepare('UPDATE users SET role=?,department_id=?,is_active=? WHERE id=?')->execute([$newRole,$dept?:null,$active,$id]);
     }
     layout_header('User management'); echo '<h1>User management</h1><div class="panel"><table><tr><th>Name</th><th>Username</th><th>Role / department</th><th>Save</th></tr>';
-    foreach($pdo->query('SELECT * FROM users ORDER BY full_name') as $u) { echo '<tr><form method="post"><td>'.e($u['full_name']).'</td><td>'.e($u['username']).'</td><td><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.$u['id'].'"><select name="role">'; foreach(['end_user','department_head','admin','final_approval','it','superuser'] as $r) echo '<option '.($u['role']===$r?'selected':'').' value="'.$r.'">'.$r.'</option>'; echo '</select><select name="department_id"><option value="">No department</option>'; foreach(get_departments($pdo) as $d) echo '<option value="'.$d['id'].'" '.($u['department_id']==$d['id']?'selected':'').'>'.e($d['name']).'</option>'; echo '</select></td><td><label><input type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label><button class="small">Save</button></td></form></tr>'; }
+    foreach($pdo->query('SELECT * FROM users ORDER BY full_name') as $u) { echo '<tr><form method="post"><td>'.e($u['full_name']).'</td><td>'.e($u['username']).'</td><td><input type="hidden" name="csrf" value="'.e(csrf_token()).'"><input type="hidden" name="id" value="'.$u['id'].'"><select name="role">'; foreach(['end_user','department_head','admin','it','superuser'] as $r) echo '<option '.($u['role']===$r?'selected':'').' value="'.$r.'">'.$r.'</option>'; echo '</select><select name="department_id"><option value="">No department</option>'; foreach(get_departments($pdo) as $d) echo '<option value="'.$d['id'].'" '.($u['department_id']==$d['id']?'selected':'').'>'.e($d['name']).'</option>'; echo '</select></td><td><label><input type="checkbox" name="active" '.($u['is_active']?'checked':'').'> Active</label><button class="small">Save</button></td></form></tr>'; }
     echo '</table></div>'; layout_footer(); exit;
 }
 if ($page==='new_ticket') {
@@ -124,7 +124,6 @@ $where='1=1'; $args=[];
 if ($role==='end_user') { $where.=' AND t.requester_id=?'; $args[]=$me['id']; }
 elseif ($role==='department_head') { $where.=' AND t.department_id=? AND t.status IN (\'pending_department\',\'pending_parts_department\')'; $args[]=$me['department_id']; }
 elseif ($role==='admin') $where.=" AND t.status IN ('pending_admin','pending_parts_admin','pending_parts_fulfilment')";
-elseif ($role==='final_approval') $where.=" AND t.status IN ('pending_final','pending_parts_final')";
 elseif ($role==='it') $where.=" AND t.status IN ('pending_it','in_progress')";
 $sql='SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE '.$where.' ORDER BY t.created_at DESC LIMIT 100';
 $s=$pdo->prepare($sql); $s->execute($args);
