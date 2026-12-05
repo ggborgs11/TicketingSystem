@@ -50,7 +50,7 @@ if ($page==='decision' && $_SERVER['REQUEST_METHOD']==='POST') {
             $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],'approved',$remark,$t['status'],$next]);
             notify_user($pdo,(int)$t['requester_id'],$id,'Ticket approved',ticket_ref($id).' was approved by '.status_label($role).'.');
             $nextRole=['pending_admin'=>'admin','pending_it'=>'it'][$next];
-            notify_role($pdo,$nextRole,$nextRole==='admin'||$nextRole==='final_approval'?null:null,$id,'Ticket awaiting your action',ticket_ref($id).' is ready for review.');
+            notify_role($pdo,$nextRole,null,$id,'Ticket awaiting your action',ticket_ref($id).' is ready for review.');
         } elseif ($action==='reject' && $remark!=='') {
             $pdo->prepare("UPDATE tickets SET status='rejected' WHERE id=?")->execute([$id]);
             $pdo->prepare('INSERT INTO ticket_history (ticket_id,user_id,action,remarks,from_status,to_status) VALUES (?,?,?,?,?,?)')->execute([$id,$me['id'],'rejected',$remark,$t['status'],'rejected']);
@@ -126,7 +126,6 @@ elseif ($role==='department_head') { $where.=' AND t.department_id=? AND t.statu
 elseif ($role==='admin') $where.=" AND t.status IN ('pending_admin','pending_parts_admin','pending_parts_fulfilment')";
 elseif ($role==='final_approval') $where.=" AND t.status IN ('pending_final','pending_parts_final')";
 elseif ($role==='it') $where.=" AND t.status IN ('pending_it','in_progress')";
-elseif ($role==='department_head') $where.=" AND t.status='pending_department'";
 $sql='SELECT t.*,u.full_name requester,d.name department FROM tickets t JOIN users u ON u.id=t.requester_id LEFT JOIN departments d ON d.id=t.department_id WHERE '.$where.' ORDER BY t.created_at DESC LIMIT 100';
 $s=$pdo->prepare($sql); $s->execute($args);
 echo '<h2>'.(in_array($role,['admin','final_approval','it'])?'Your work queue':'Department / personal tickets').'</h2><div class="panel"><table><tr><th>Reference</th><th>Subject</th><th>Requester</th><th>Department</th><th>Status</th><th>Created</th></tr>';
